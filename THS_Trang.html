@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="vi" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phân Tích Thần Số Học: Vũ Thị Minh Trang</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Neutrals (Stone, Sand, Sienna) -->
+    <!-- Application Structure Plan: Báo cáo được cấu trúc như một trang tổng quan (dashboard) duy nhất, có thanh điều hướng cố định ở đầu trang để truy cập nhanh các mục chính: Tổng Quan, Các Con Số Cốt Lõi, Biểu Đồ Phân Tích, Hành Trình Cuộc Đời, và Tổng Kết. Cấu trúc này chia nhỏ thông tin phức tạp thành các phần theo chủ đề, giúp người dùng dễ dàng tiếp thu và khám phá theo nhịp độ riêng. Thay vì một văn bản tuyến tính, cách tiếp cận này ưu tiên sự rõ ràng, cho phép người dùng tập trung vào từng khía cạnh cụ thể mà họ quan tâm nhất. -->
+    <!-- Visualization & Content Choices: 
+        - Report Info: Các chỉ số Thần số học chính (Đường Đời, Sứ Mệnh, v.v.) -> Goal: Cung cấp thông tin nền tảng -> Viz/Presentation Method: Các thẻ thông tin (cards) với văn bản giải thích chi tiết -> Interaction: Điều hướng qua menu -> Justification: Trình bày rõ ràng, súc tích từng khái niệm cốt lõi.
+        - Report Info: Tần suất các con số trong họ tên -> Goal: Phân tích điểm mạnh/yếu nội tại -> Viz/Presentation Method: Biểu đồ cột (Chart.js) -> Interaction: Hover để xem chi tiết -> Justification: Trực quan hóa nhanh chóng các năng lượng nổi trội và thiếu vắng từ cái tên.
+        - Report Info: Các con số trong ngày sinh -> Goal: Phân tích các đặc điểm bẩm sinh -> Viz/Presentation Method: Lưới 3x3 (HTML/Tailwind Grid) -> Interaction: Hiển thị tĩnh -> Justification: Mô phỏng chính xác biểu đồ ngày sinh tiêu chuẩn, làm nổi bật các trục (mũi tên) năng lượng một cách hiệu quả hơn biểu đồ dữ liệu thông thường.
+        - Report Info: Các chặng đường đời (Pinnacles) -> Goal: Hiển thị sự thay đổi theo thời gian -> Viz/Presentation Method: Các thẻ thông tin được sắp xếp theo trình tự thời gian -> Interaction: Điều hướng -> Justification: Phân chia rõ ràng hành trình cuộc đời thành các giai đoạn dễ hiểu.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Be Vietnam Pro', sans-serif;
+            background-color: #fdfcfb;
+            color: #44403c;
+        }
+        .nav-link {
+            transition: color 0.3s, border-bottom-color 0.3s;
+            border-bottom: 2px solid transparent;
+        }
+        .nav-link:hover, .nav-link.active {
+            color: #a16207;
+            border-bottom-color: #a16207;
+        }
+        .card {
+            background-color: #ffffff;
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -2px rgb(0 0 0 / 0.1);
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 350px;
+            max-height: 400px;
+        }
+        .number-highlight {
+            background-color: #fef3c7;
+            color: #a16207;
+            padding: 2px 8px;
+            border-radius: 9999px;
+            font-weight: 600;
+        }
+        .grid-cell {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #e7e5e4;
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #a16207;
+            aspect-ratio: 1 / 1;
+        }
+        .grid-cell-empty {
+            color: #d6d3d1;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <header class="bg-white/80 backdrop-blur-lg sticky top-0 z-50 shadow-sm">
+        <nav class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex-shrink-0">
+                    <h1 class="text-xl font-bold text-stone-800">Vũ Thị Minh Trang</h1>
+                </div>
+                <div class="hidden md:block">
+                    <div class="ml-10 flex items-baseline space-x-4">
+                        <a href="#overview" class="nav-link px-3 py-2 text-sm font-medium">Tổng Quan</a>
+                        <a href="#core-numbers" class="nav-link px-3 py-2 text-sm font-medium">Chỉ Số Cốt Lõi</a>
+                        <a href="#analysis-charts" class="nav-link px-3 py-2 text-sm font-medium">Biểu Đồ Phân Tích</a>
+                        <a href="#life-journey" class="nav-link px-3 py-2 text-sm font-medium">Hành Trình Cuộc Đời</a>
+                        <a href="#summary" class="nav-link px-3 py-2 text-sm font-medium">Tổng Kết & Lời Khuyên</a>
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
+        
+        <section id="overview" class="mb-16 scroll-mt-20">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl md:text-4xl font-bold text-stone-900 mb-2">Chào Minh Trang,</h2>
+                <p class="text-lg text-stone-600 max-w-3xl mx-auto">Đây là báo cáo Thần số học chuyên sâu dành cho bạn, dựa trên Họ tên và Ngày sinh 23/08/1998. Hãy cùng khám phá những năng lượng độc đáo và tiềm năng to lớn mà các con số mang lại cho hành trình của bạn.</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div class="card p-6 text-center">
+                    <h3 class="text-sm font-semibold text-stone-500 uppercase">Số Đường Đời</h3>
+                    <p class="text-5xl font-bold text-amber-700 my-2">22/4</p>
+                    <p class="text-stone-600">Kiến trúc sư vĩ đại, người có khả năng biến ước mơ thành hiện thực.</p>
+                </div>
+                <div class="card p-6 text-center">
+                    <h3 class="text-sm font-semibold text-stone-500 uppercase">Số Sứ Mệnh</h3>
+                    <p class="text-5xl font-bold text-amber-700 my-2">22/4</p>
+                    <p class="text-stone-600">Nhiệm vụ của bạn là xây dựng những di sản có giá trị bền vững cho cộng đồng.</p>
+                </div>
+                 <div class="card p-6 text-center">
+                    <h3 class="text-sm font-semibold text-stone-500 uppercase">Số Linh Hồn</h3>
+                    <p class="text-5xl font-bold text-amber-700 my-2">22/4</p>
+                    <p class="text-stone-600">Khát khao sâu thẳm nhất là tạo ra những tác động lớn lao và ý nghĩa.</p>
+                </div>
+                <div class="card p-6 text-center">
+                    <h3 class="text-sm font-semibold text-stone-500 uppercase">Số Nhân Cách</h3>
+                    <p class="text-5xl font-bold text-amber-700 my-2">9</p>
+                    <p class="text-stone-600">Bạn thể hiện ra ngoài là một người nhân ái, có trách nhiệm và đầy trí tuệ.</p>
+                </div>
+            </div>
+            <div class="mt-8 text-center p-6 bg-amber-50 rounded-lg border border-amber-200">
+                <p class="text-amber-900 font-medium">Một điều đặc biệt trong biểu đồ của bạn là sự xuất hiện dày đặc của con số vua <span class="number-highlight">22</span>. Đây là một trong những con số có năng lượng mạnh mẽ nhất, cho thấy bạn mang trong mình tiềm năng phi thường để lãnh đạo và kiến tạo. Thử thách của bạn là học cách làm chủ nguồn năng lượng to lớn này.</p>
+            </div>
+        </section>
+
+        <section id="core-numbers" class="mb-16 scroll-mt-20">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl md:text-4xl font-bold text-stone-900 mb-2">Các Con Số Cốt Lõi</h2>
+                <p class="text-lg text-stone-600 max-w-3xl mx-auto">Đây là những chỉ số định hình nên con người, khát khao và con đường của bạn. Mỗi con số nắm giữ một chiếc chìa khóa để bạn thấu hiểu bản thân sâu sắc hơn.</p>
+            </div>
+            <div class="space-y-8">
+                <div class="card p-6 md:p-8">
+                    <h3 class="text-2xl font-bold text-amber-800 mb-3">Số Đường Đời 22/4 - Người Kiến Tạo Bậc Thầy</h3>
+                    <p class="text-stone-600 leading-relaxed">Đây là con số quan trọng nhất, chỉ ra con đường và những bài học chính bạn cần trải qua. Với số 22/4, bạn được trời phú cho tầm nhìn xa trông rộng và khả năng tổ chức phi thường để biến những ý tưởng lớn lao thành hiện thực. Bạn có tiềm năng tạo ra những công trình, dự án hoặc hệ thống có ảnh hưởng sâu rộng. Tuy nhiên, sức mạnh này cũng đi kèm với áp lực và trách nhiệm. Bạn cần học cách cân bằng giữa lý tưởng và thực tế, kiên trì xây dựng từng viên gạch cho ước mơ của mình mà không bị choáng ngợp bởi quy mô của nó. Năng lượng của số 4 (nền tảng) giúp bạn giữ đôi chân trên mặt đất, làm việc chăm chỉ và có phương pháp.</p>
+                </div>
+                <div class="card p-6 md:p-8">
+                    <h3 class="text-2xl font-bold text-amber-800 mb-3">Số Sứ Mệnh & Linh Hồn 22/4 - Tiếng Gọi Kiến Tạo</h3>
+                    <p class="text-stone-600 leading-relaxed">Việc cả hai chỉ số này đều là 22/4 cho thấy một sự đồng nhất mạnh mẽ giữa mục đích cuộc đời và khát khao sâu thẳm bên trong bạn. Bạn không chỉ "cần" mà còn "muốn" xây dựng và cống hiến. Sứ mệnh của bạn không phải là những thành tựu cá nhân nhỏ bé, mà là việc tạo ra giá trị bền vững cho tập thể. Trái tim bạn thôi thúc bạn phải hành động, phải biến những ý tưởng trong đầu thành những thứ có thể chạm vào được. Điều này tạo ra một nội lực cực kỳ mạnh mẽ, nhưng cũng đòi hỏi bạn phải có một tinh thần vững vàng để đối mặt với những thách thức khổng lồ trên con đường thực hiện sứ mệnh.</p>
+                </div>
+                <div class="grid md:grid-cols-2 gap-8">
+                    <div class="card p-6 md:p-8">
+                        <h3 class="text-2xl font-bold text-amber-800 mb-3">Số Nhân Cách 9 - Nhà Nhân Đạo</h3>
+                        <p class="text-stone-600 leading-relaxed">Đây là hình ảnh bạn thể hiện ra thế giới. Mọi người nhìn nhận bạn là một người có lòng trắc ẩn, bao dung, và có trách nhiệm với cộng đồng. Con số 9 mang đến sự thông thái, nghệ thuật và một sức hút tự nhiên. Bạn dễ dàng truyền cảm hứng và nhận được sự tin tưởng từ người khác. Năng lượng này giúp cân bằng sự thực tế và tham vọng của con số 22/4, mang lại cho bạn một trái tim ấm áp và một mục tiêu cao cả hơn là chỉ thành công về vật chất.</p>
+                    </div>
+                    <div class="card p-6 md:p-8">
+                        <h3 class="text-2xl font-bold text-amber-800 mb-3">Số Ngày Sinh 5 (từ 23)</h3>
+                        <p class="text-stone-600 leading-relaxed">Con số ngày sinh 23, rút gọn thành 5, mang đến cho bạn sự linh hoạt, yêu tự do, và khả năng giao tiếp tuyệt vời. Bạn tò mò, thích khám phá những điều mới mẻ và dễ dàng thích nghi với sự thay đổi. Năng lượng này như một làn gió mát, giúp bạn không bị sa lầy vào sự cứng nhắc của số 4. Nó thúc đẩy bạn tìm kiếm những giải pháp sáng tạo, kết nối với mọi người và tận hưởng cuộc sống. Sự kết hợp giữa tầm nhìn của 22, sự ổn định của 4 và sự linh hoạt của 5 tạo nên một con người vô cùng đa năng.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="analysis-charts" class="mb-16 scroll-mt-20">
+             <div class="text-center mb-12">
+                <h2 class="text-3xl md:text-4xl font-bold text-stone-900 mb-2">Biểu Đồ Phân Tích</h2>
+                <p class="text-lg text-stone-600 max-w-3xl mx-auto">Các biểu đồ này trực quan hóa những năng lượng sẵn có từ họ tên và ngày sinh của bạn, hé lộ những điểm mạnh bẩm sinh và những lĩnh vực cần trau dồi thêm.</p>
+            </div>
+            <div class="grid lg:grid-cols-2 gap-8">
+                <div class="card p-6 md:p-8">
+                    <h3 class="text-xl font-bold text-center text-amber-800 mb-4">Biểu Đồ Họ Tên</h3>
+                    <p class="text-stone-600 text-center mb-4">Phân tích tần suất các con số trong tên VŨ THỊ MINH TRANG, cho thấy năng lượng nội tại của bạn.</p>
+                    <div class="chart-container">
+                        <canvas id="nameChart"></canvas>
+                    </div>
+                    <div class="mt-4 text-center text-stone-600">
+                        <p>Bạn có thế mạnh về <span class="font-bold">số 2</span> (hợp tác, ngoại giao) và <span class="font-bold">số 9</span> (nhân đạo, trí tuệ). Đáng chú ý, bạn <span class="font-bold text-red-600">khuyết thiếu hoàn toàn năng lượng của số 6</span>, con số của gia đình, tình yêu thương và trách nhiệm chăm sóc. Đây là một bài học quan trọng bạn cần chú tâm vun đắp trong cuộc sống.</p>
+                    </div>
+                </div>
+                <div class="card p-6 md:p-8">
+                     <h3 class="text-xl font-bold text-center text-amber-800 mb-4">Biểu Đồ Ngày Sinh</h3>
+                     <p class="text-stone-600 text-center mb-4">Các con số từ ngày 23/08/1998 được điền vào lưới 3x3, thể hiện các tố chất bẩm sinh.</p>
+                    <div class="max-w-xs mx-auto">
+                         <div class="grid grid-cols-3 gap-1">
+                             <div class="grid-cell">3</div>
+                             <div class="grid-cell grid-cell-empty">6</div>
+                             <div class="grid-cell">9<br>9</div>
+                             <div class="grid-cell">2</div>
+                             <div class="grid-cell grid-cell-empty">5</div>
+                             <div class="grid-cell grid-cell-empty">8<br>8<br>8</div>
+                             <div class="grid-cell">1</div>
+                             <div class="grid-cell grid-cell-empty">4</div>
+                             <div class="grid-cell grid-cell-empty">7</div>
+                         </div>
+                    </div>
+                    <div class="mt-4 text-stone-600 space-y-2">
+                        <p><strong class="text-green-700">Điểm mạnh:</strong> Bạn sở hữu <span class="font-bold">Mũi tên Kế hoạch 1-2-3</span>, cho thấy bạn là người có khả năng lập kế hoạch và tổ chức công việc rất tốt. Điều này bổ trợ tuyệt vời cho năng lượng kiến tạo của số 22/4.</p>
+                        <p><strong class="text-red-700">Thử thách lớn:</strong> Bạn có <span class="font-bold">Mũi tên Trống 4-5-6</span>. Điều này có thể biểu hiện qua cảm giác trống rỗng, thiếu kiên nhẫn, hoặc hay trông chờ, ỷ lại vào người khác. Đây là "vùng trũng" năng lượng lớn nhất bạn cần nỗ lực lấp đầy bằng cách học cách tự xây dựng nền tảng (số 4), trải nghiệm và thích nghi (số 5), và vun đắp tình yêu thương, trách nhiệm gia đình (số 6).</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="life-journey" class="mb-16 scroll-mt-20">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl md:text-4xl font-bold text-stone-900 mb-2">Hành Trình Cuộc Đời</h2>
+                <p class="text-lg text-stone-600 max-w-3xl mx-auto">Cuộc sống của bạn được chia thành các giai đoạn, mỗi giai đoạn mang một chủ đề và bài học riêng. Hiểu rõ điều này giúp bạn chuẩn bị và tận dụng tốt nhất từng chặng đường.</p>
+            </div>
+
+            <div>
+                <h3 class="text-2xl font-bold text-amber-800 mb-6 text-center">4 Đỉnh Cao Cuộc Đời</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <div class="card p-6">
+                        <div class="flex items-center justify-between mb-2">
+                            <h4 class="text-lg font-bold">Đỉnh Cao 1</h4>
+                            <span class="number-highlight text-lg">4</span>
+                        </div>
+                        <p class="text-sm text-stone-500 mb-3">0 - 32 tuổi</p>
+                        <p class="text-stone-600">Giai đoạn của sự chăm chỉ, học hỏi và xây dựng nền móng. Bạn cần tập trung vào kỷ luật, sự kiên trì và tạo dựng sự ổn định. Đây là thời gian vất vả nhưng cực kỳ quan trọng cho thành công sau này.</p>
+                    </div>
+                    <div class="card p-6">
+                        <div class="flex items-center justify-between mb-2">
+                            <h4 class="text-lg font-bold">Đỉnh Cao 2</h4>
+                            <span class="number-highlight text-lg">5</span>
+                        </div>
+                        <p class="text-sm text-stone-500 mb-3">33 - 41 tuổi</p>
+                        <p class="text-stone-600">Giai đoạn của sự thay đổi, tự do và bứt phá. Bạn sẽ có cơ hội khám phá, du lịch, mở rộng các mối quan hệ và thoát khỏi những giới hạn cũ. Giao tiếp và sự linh hoạt là chìa khóa.</p>
+                    </div>
+                    <div class="card p-6">
+                        <div class="flex items-center justify-between mb-2">
+                            <h4 class="text-lg font-bold">Đỉnh Cao 3</h4>
+                            <span class="number-highlight text-lg">9</span>
+                        </div>
+                        <p class="text-sm text-stone-500 mb-3">42 - 50 tuổi</p>
+                        <p class="text-stone-600">Giai đoạn của sự cho đi, hoàn thiện và trí tuệ. Trọng tâm chuyển sang cống hiến cho cộng đồng, chia sẻ kinh nghiệm và đạt được sự viên mãn về tinh thần. Đây là lúc gặt hái quả ngọt từ lòng nhân ái.</p>
+                    </div>
+                    <div class="card p-6">
+                        <div class="flex items-center justify-between mb-2">
+                            <h4 class="text-lg font-bold">Đỉnh Cao 4</h4>
+                            <span class="number-highlight text-lg">8</span>
+                        </div>
+                        <p class="text-sm text-stone-500 mb-3">Từ 51 tuổi</p>
+                        <p class="text-stone-600">Giai đoạn của quyền lực, thành tựu vật chất và sự đủ đầy. Bạn sẽ nắm giữ vai trò lãnh đạo, đạt được thành công tài chính lớn và có sức ảnh hưởng mạnh mẽ. Đây là thời kỳ đỉnh cao về quyền lực cá nhân.</p>
+                    </div>
+                </div>
+            </div>
+
+             <div class="mt-12">
+                <h3 class="text-2xl font-bold text-amber-800 mb-6 text-center">Những Thử Thách Cần Vượt Qua</h3>
+                <div class="max-w-3xl mx-auto space-y-4">
+                     <div class="card p-4 flex items-start space-x-4">
+                        <span class="flex-shrink-0 flex items-center justify-center h-10 w-10 rounded-full bg-amber-100 text-amber-700 font-bold text-lg">1</span>
+                        <div>
+                            <h4 class="font-semibold text-stone-800">Thử thách về sự Tự tin & Độc lập (Số 1)</h4>
+                            <p class="text-stone-600">Bạn cần học cách tin vào bản thân, dám đứng trên đôi chân của mình và thể hiện vai trò lãnh đạo. Tránh việc quá phụ thuộc vào ý kiến người khác hoặc do dự khi cần quyết định.</p>
+                        </div>
+                    </div>
+                    <div class="card p-4 flex items-start space-x-4">
+                        <span class="flex-shrink-0 flex items-center justify-center h-10 w-10 rounded-full bg-amber-100 text-amber-700 font-bold text-lg">3</span>
+                        <div>
+                            <h4 class="font-semibold text-stone-800">Thử thách về sự Thể hiện bản thân (Số 3)</h4>
+                            <p class="text-stone-600">Bạn có thể gặp khó khăn trong việc bày tỏ cảm xúc, ý tưởng một cách vui vẻ và sáng tạo. Hãy cẩn thận với xu hướng tự phê bình quá mức hoặc che giấu cảm xúc thật của mình.</p>
+                        </div>
+                    </div>
+                    <div class="card p-4 flex items-start space-x-4">
+                        <span class="flex-shrink-0 flex items-center justify-center h-10 w-10 rounded-full bg-amber-100 text-amber-700 font-bold text-lg">4</span>
+                        <div>
+                            <h4 class="font-semibold text-stone-800">Thử thách về sự Kỷ luật & Kiên trì (Số 4)</h4>
+                            <p class="text-stone-600">Có thể có lúc bạn cảm thấy lười biếng, muốn đi đường tắt hoặc thiếu tính tổ chức. Thử thách của bạn là phải chấp nhận quá trình, làm việc chăm chỉ và xây dựng mọi thứ một cách có hệ thống.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="summary" class="scroll-mt-20">
+            <div class="card bg-amber-50 border border-amber-200 p-8">
+                <div class="text-center mb-8">
+                    <h2 class="text-3xl md:text-4xl font-bold text-stone-900 mb-2">Tổng Kết & Lời Khuyên</h2>
+                    <p class="text-lg text-stone-600 max-w-3xl mx-auto">Minh Trang, bạn là một người mang trong mình một nguồn năng lượng cực kỳ mạnh mẽ và hiếm có. Đây vừa là một món quà, vừa là một trách nhiệm lớn lao.</p>
+                </div>
+                <div class="space-y-6 text-stone-700 leading-relaxed max-w-4xl mx-auto">
+                    <p>
+                        <strong class="text-amber-800">1. Chấp nhận & Nuôi dưỡng "Người Kiến Tạo":</strong> Đừng sợ hãi những ước mơ lớn. Năng lượng 22 trong bạn cần được thể hiện qua những dự án có tầm vóc. Hãy bắt đầu từ những việc nhỏ, thực tế (năng lượng số 4), từng bước xây dựng nền móng vững chắc cho tầm nhìn của bạn. Hãy tin rằng bạn có đủ khả năng để tạo ra những điều vĩ đại.
+                    </p>
+                    <p>
+                        <strong class="text-amber-800">2. Lấp Đầy "Mũi Tên Trống":</strong> Đây là nhiệm vụ quan trọng nhất của bạn.
+                        <ul class="list-disc list-inside mt-2 space-y-1 pl-4">
+                            <li><strong>Trau dồi số 4:</strong> Tạo thói quen kỷ luật, lập kế hoạch chi tiết, hoàn thành công việc đúng hạn. Đừng ngại những công việc đòi hỏi sự tỉ mỉ, kiên trì.</li>
+                            <li><strong>Trau dồi số 5:</strong> Dám bước ra khỏi vùng an toàn, thử những điều mới, đi du lịch, học một kỹ năng mới, và mở rộng mạng lưới quan hệ.</li>
+                            <li><strong>Trau dồi số 6:</strong> Dành thời gian chất lượng cho gia đình, quan tâm chăm sóc những người thân yêu. Tạo ra một mái ấm hài hòa và học cách thể hiện tình yêu thương một cách vô điều kiện.</li>
+                        </ul>
+                    </p>
+                    <p>
+                        <strong class="text-amber-800">3. Vượt qua Thử thách:</strong> Nhận diện những lúc bạn thiếu tự tin (thử thách số 1), tự chỉ trích (thử thách số 3) hoặc lười biếng (thử thách số 4). Khi đó, hãy nhẹ nhàng nhắc nhở bản thân về tiềm năng to lớn của mình và quay lại với kế hoạch đã định. Hãy học cách diễn đạt ý tưởng một cách lạc quan và rõ ràng.
+                    </p>
+                    <p>
+                        Hành trình của bạn là một hành trình đầy cảm hứng về việc biến lý tưởng cao đẹp thành hiện thực. Hãy kiên nhẫn với chính mình, tận dụng khả năng lập kế hoạch bẩm sinh và trái tim nhân ái để xây dựng một cuộc đời không chỉ thành công mà còn thực sự ý nghĩa.
+                    </p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="bg-stone-100 mt-16">
+        <div class="container mx-auto py-4 px-4 sm:px-6 lg:px-8 text-center text-stone-500 text-sm">
+            <p>Báo cáo Thần số học được tạo cho Vũ Thị Minh Trang. Thông tin chỉ mang tính chất tham khảo và chiêm nghiệm.</p>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const nameChartData = {
+                labels: ['Số 1', 'Số 2', 'Số 3', 'Số 4', 'Số 5', 'Số 6', 'Số 7', 'Số 8', 'Số 9'],
+                datasets: [{
+                    label: 'Tần suất trong tên',
+                    data: [1, 3, 1, 2, 2, 0, 1, 2, 3],
+                    backgroundColor: 'rgba(161, 98, 7, 0.2)',
+                    borderColor: 'rgba(161, 98, 7, 1)',
+                    borderWidth: 1
+                }]
+            };
+
+            const nameChartConfig = {
+                type: 'bar',
+                data: nameChartData,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                             callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed.y !== null) {
+                                        label += context.parsed.y + ' lần';
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    }
+                }
+            };
+            
+            const nameChartCtx = document.getElementById('nameChart').getContext('2d');
+            new Chart(nameChartCtx, nameChartConfig);
+
+            const sections = document.querySelectorAll('section');
+            const navLinks = document.querySelectorAll('nav a');
+
+            window.addEventListener('scroll', () => {
+                let current = '';
+                sections.forEach(section => {
+                    const sectionTop = section.offsetTop;
+                    if (pageYOffset >= sectionTop - 70) {
+                        current = section.getAttribute('id');
+                    }
+                });
+                
+                navLinks.forEach(link => {
+                    link.classList.remove('active');
+                    if (link.getAttribute('href').includes(current)) {
+                        link.classList.add('active');
+                    }
+                });
+            });
+        });
+    </script>
+
+</body>
+</html>
